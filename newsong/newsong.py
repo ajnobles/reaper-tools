@@ -92,6 +92,19 @@ def set_tempo(text, bpm, num, den):
     # Keep the template's click source in step too
     text = re.sub(r"^(\s*BPM )\S+", lambda x: f"{x[1]}{fmt(bpm)}", text, flags=re.M)
     text = re.sub(r"^(\s*BPI )\d+ \d+", lambda x: f"{x[1]}{num} {den}", text, flags=re.M)
+
+    # The click ticks MULT times per beat (the metronome's setting, which the click item
+    # follows). Keep the same tick note value, e.g. Demo's 8ths in 4/4 stay 8ths in 6/8.
+    def set_mult(mm):
+        mult = int(mm[3]) * old_den / den
+        if mult != int(mult) or mult < 1:
+            print(f"Note: click subdivision left at x{mm[3]}; set it in Reaper's metronome settings.")
+            return mm[0]
+        return f"{mm[1]}{mm[2]}{int(mult)}"
+
+    if den != old_den:
+        text = re.sub(r"^(\s*<METRONOME\b[^>]*?^\s*)(MULT )(\d+)", set_mult, text, count=1,
+                      flags=re.M)
     return text
 
 
@@ -119,8 +132,8 @@ def main():
 
     # Validate everything before touching any files
     check_song_name(a.song)
-    if a.tempo is not None and not 20 <= a.tempo < float("inf"):  # also rejects nan
-        sys.exit("--tempo must be at least 20.")
+    if a.tempo is not None and not 20 <= a.tempo <= 900:  # also rejects nan
+        sys.exit("--tempo must be between 20 and 900.")
     num = den = None
     if a.timesig:
         m = re.fullmatch(r"\s*(\d+)\s*/\s*(\d+)\s*", a.timesig)
@@ -135,8 +148,21 @@ def main():
     if not Path(templates_dir).is_dir():
         sys.exit(f"Templates folder not found: {templates_dir}. "
                  f'Fix "templates_dir" in {CONFIG}')
+    projects_root = cfg.get("projects_root")
+    if not projects_root:
+        sys.exit(f'No projects folder set. Add "projects_root" to {CONFIG}')
+    if not Path(projects_root).is_dir():
+        sys.exit(f"Projects folder not found: {projects_root}. "
+                 f'Fix "projects_root" in {CONFIG} (or connect the drive)')
+    reaper_exe = cfg.get("reaper_exe")
+    if not a.no_open:
+        if not reaper_exe:
+            sys.exit(f'No Reaper path set. Add "reaper_exe" to {CONFIG}, or use --no-open')
+        if not Path(reaper_exe).is_file():
+            sys.exit(f"Reaper not found: {reaper_exe}. "
+                     f'Fix "reaper_exe" in {CONFIG}, or use --no-open')
 
-    folder = Path(cfg["projects_root"]) / a.song
+    folder = Path(projects_root) / a.song
     rpp = folder / f"{a.song}.RPP"
     if rpp.exists():
         sys.exit(f"Already exists: {rpp}")
@@ -152,7 +178,7 @@ def main():
     print(f"Created {rpp} from {template.name}")
 
     if not a.no_open:
-        subprocess.Popen([cfg["reaper_exe"], str(rpp)])
+        subprocess.Popen([reaper_exe, str(rpp)])
 
 
 if __name__ == "__main__":
