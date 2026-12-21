@@ -7,7 +7,7 @@ newsong.py - start a new Reaper recording session from a template.
 
 Creates <projects_root>\\<Song Name>\\<Song Name>.RPP from the template, sets tempo and
 time signature, points the render at <Song Name>\\Render\\<Song Name>.wav, and opens it.
-Settings live in config.json next to this script.
+Settings live in newsong\\config.json, one folder up, shared with the TypeScript version.
 """
 import argparse
 import json
@@ -16,7 +16,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-CONFIG = Path(__file__).resolve().with_name("config.json")
+CONFIG = Path(__file__).resolve().parent.parent / "config.json"
 
 
 def load_config():
