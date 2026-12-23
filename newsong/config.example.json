@@ -1,0 +1,24 @@
+{
+  "//": [
+    "newsong settings. Copy this file to config.json (same folder) and fill in your own paths.",
+    "Use full paths with forward slashes; ~ for the home folder isn't understood.",
+    "",
+    "projects_root      Folder new songs are created in, one folder per song:",
+    "                   <projects_root>/<Song>/<Song>.RPP",
+    "templates_dir      Reaper's ProjectTemplates folder:",
+    "                     Windows  C:/Users/YOUR-NAME/AppData/Roaming/REAPER/ProjectTemplates",
+    "                     macOS    /Users/YOUR-NAME/Library/Application Support/REAPER/ProjectTemplates",
+    "                     Linux    /home/YOUR-NAME/.config/REAPER/ProjectTemplates",
+    "default_template   Template used when --template isn't given (name without .RPP).",
+    "exclude_templates  Template names (without .RPP) newsong should not use, e.g. [\"Mastering\", \"Podcast\"].",
+    "reaper_exe         The Reaper program, opened with the new song (skip with --no-open):",
+    "                     Windows  C:/Program Files/REAPER (x64)/reaper.exe",
+    "                     macOS    /Applications/REAPER.app/Contents/MacOS/REAPER",
+    "                     Linux    /opt/REAPER/reaper (or /home/YOUR-NAME/opt/REAPER/reaper)"
+  ],
+  "projects_root": "C:/Users/YOUR-NAME/Documents/Audio Projects/Demo",
+  "templates_dir": "C:/Users/YOUR-NAME/AppData/Roaming/REAPER/ProjectTemplates",
+  "default_template": "Demo",
+  "exclude_templates": [],
+  "reaper_exe": "C:/Program Files/REAPER (x64)/reaper.exe"
+}
