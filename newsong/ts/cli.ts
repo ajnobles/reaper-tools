@@ -4,6 +4,8 @@
  *     node newsong/ts/cli.ts "Song Name"
  *     node newsong/ts/cli.ts "Song Name" --tempo 72 --timesig 6/8
  *     node newsong/ts/cli.ts "Song Name" --template AcousticDemo --no-open
+ *     node newsong/ts/cli.ts --check   only check config.json and its paths (check.ps1 /
+ *                                      check.sh also check that Python or Node.js is installed)
  *
  * Handles config.json (one folder up, shared with newsong.py), files and launching Reaper.
  * The project edits are in newsong.ts, which stays free of Node imports so the GUI can use
@@ -26,7 +28,8 @@ import {
 
 const CONFIG = join(import.meta.dirname, "..", "config.json");
 const USAGE =
-  'Usage: node newsong/ts/cli.ts "Song Name" [--template NAME] [--tempo BPM] [--timesig 6/8] [--no-open]';
+  'Usage: node newsong/ts/cli.ts "Song Name" [--template NAME] [--tempo BPM] [--timesig 6/8] [--no-open]\n' +
+  "       node newsong/ts/cli.ts --check [--template NAME] [--no-open]";
 
 function readArgs() {
   try {
@@ -37,10 +40,11 @@ function readArgs() {
         tempo: { type: "string" },
         timesig: { type: "string" },
         "no-open": { type: "boolean", default: false },
+        check: { type: "boolean", default: false },
         help: { type: "boolean", short: "h", default: false },
       },
     });
-    if (!values.help && positionals.length !== 1) {
+    if (!values.help && !values.check && positionals.length !== 1) {
       throw new Error("Give one song name (in quotes if it has spaces).");
     }
     return { ...values, song: positionals[0] };
@@ -63,12 +67,21 @@ function main(): void {
     console.log(USAGE);
     return;
   }
-  if (!existsSync(CONFIG)) throw new NewSongError(`Missing ${CONFIG}`);
-  const cfg = JSON.parse(readFileSync(CONFIG, "utf8"));
+  if (!existsSync(CONFIG)) {
+    throw new NewSongError(
+      `Missing ${CONFIG}. Copy config.example.json to config.json and fill in your paths.`,
+    );
+  }
+  let cfg;
+  try {
+    cfg = JSON.parse(readFileSync(CONFIG, "utf8"));
+  } catch (e) {
+    throw new NewSongError(`${CONFIG} isn't valid JSON: ${(e as Error).message}`);
+  }
 
   // Validate everything before touching any files
   const song = args.song;
-  checkSongName(song);
+  if (!args.check) checkSongName(song);
   const tempo = args.tempo === undefined ? undefined : Number(args.tempo);
   if (tempo !== undefined) checkTempo(tempo);
   if (args.timesig) parseTimesig(args.timesig);
@@ -103,16 +116,23 @@ function main(): void {
     );
   }
 
+  const pickTemplate = () =>
+    findTemplate(
+      readdirSync(templatesDir),
+      args.template ?? cfg.default_template ?? "Demo",
+      templateNames(cfg.exclude_templates),
+    );
+  if (args.check) {
+    console.log(`Ready: config.json is fine, and new songs will start from ${pickTemplate()}.`);
+    return;
+  }
+
   const folder = join(projectsRoot, song);
   const rpp = join(folder, `${song}.RPP`);
   checkPathLength(join(folder, "Render", `${song}.wav`)); // the longest path the song gets
   if (existsSync(rpp)) throw new NewSongError(`Already exists: ${rpp}`);
 
-  const template = findTemplate(
-    readdirSync(templatesDir),
-    args.template ?? cfg.default_template ?? "Demo",
-    templateNames(cfg.exclude_templates),
-  );
+  const template = pickTemplate();
   // latin1 is one character per byte, so bytes we don't edit are written back unchanged
   const { text, notes } = newSongText(readFileSync(join(templatesDir, template), "latin1"), {
     tempo,

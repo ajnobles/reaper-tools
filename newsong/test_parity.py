@@ -57,7 +57,11 @@ REFUSED = [["a/b"], ["a:b"], ["a|b"], ["a\\b"], ['a"b'], ["tab\there"], [" x"], 
            [""], [], ["two", "names"],
            ["x", "--tempo", "19"], ["x", "--tempo", "901"], ["x", "--tempo", "nan"],
            ["x", "--timesig", "6"], ["x", "--timesig", "0/4"],
-           ["x", "--template", "Missing"], ["x", "--template", "excluded"]]
+           ["x", "--template", "Missing"], ["x", "--template", "excluded"],
+           ["--check", "--template", "Missing"], ["--check", "--template", "excluded"],
+           ["--check", "--tempo", "19"]]
+# --check reads the settings and creates nothing
+CHECKS = [["--check"], ["--check", "--template", "NoRender"], ["--check", "ignored name"]]
 
 
 def real_templates():
@@ -72,7 +76,7 @@ def run(command, songs, args):
                        encoding="utf-8", errors="replace")
     if "Traceback" in r.stderr or "\n    at " in r.stderr:
         sys.exit(f"Crashed on {args}:\n{r.stderr}")
-    notes = [n.lower() for n in r.stdout.splitlines() if n.startswith("Note:")]
+    notes = [n.lower() for n in r.stdout.splitlines() if n.startswith(("Note:", "Ready:"))]
     files = {str(p.relative_to(songs)): p.read_bytes() for p in songs.rglob("*") if p.is_file()}
     shutil.rmtree(songs)
     songs.mkdir()
@@ -88,6 +92,7 @@ def main():
     cases = [(["Song é", "--template", t, *edit], t != "NoTempo")
              for t in templates if t != "Excluded" for edit in EDITS]
     cases += [(args, True) for args in NAMES]
+    cases += [(args, True) for args in CHECKS]
     cases += [(args, False) for args in REFUSED]
     failures = 0
 
@@ -116,6 +121,8 @@ def main():
                         if a != b]
             if py[0] != should_work:
                 problems.append(f"newsong.py should have {'worked' if should_work else 'refused'}")
+            if "--check" in args and (py[2] or ts[2]):
+                problems.append("--check created files")
             if problems:
                 failures += 1
                 print(f"DIFFERENT {args}: {', '.join(problems)}")

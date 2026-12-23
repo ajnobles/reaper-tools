@@ -4,6 +4,8 @@ newsong.py - start a new Reaper recording session from a template.
     py newsong.py "Song Name"
     py newsong.py "Song Name" --tempo 72 --timesig 6/8
     py newsong.py "Song Name" --template AcousticDemo --no-open
+    py newsong.py --check        only check config.json and its paths (check.ps1 / check.sh
+                                 also check that Python or Node.js is installed)
 
 Creates <projects_root>\\<Song Name>\\<Song Name>.RPP from the template, sets tempo and
 time signature, points the render at <Song Name>\\Render\\<Song Name>.wav, and opens it.
@@ -20,8 +22,12 @@ CONFIG = Path(__file__).resolve().parent.parent / "config.json"
 
 def load_config():
     if not CONFIG.exists():
-        sys.exit(f"Missing {CONFIG}")
-    return json.loads(CONFIG.read_text(encoding="utf-8"))
+        sys.exit(f"Missing {CONFIG}. Copy config.example.json to config.json and fill in "
+                 "your paths.")
+    try:
+        return json.loads(CONFIG.read_text(encoding="utf-8"))
+    except ValueError as e:
+        sys.exit(f"{CONFIG} isn't valid JSON: {e}")
 
 
 def template_names(value):
@@ -229,15 +235,20 @@ def set_render(text):
 def main():
     cfg = load_config()
     ap = argparse.ArgumentParser(description="Start a new Reaper recording session")
-    ap.add_argument("song", help="song name, used for the folder and project")
+    ap.add_argument("song", nargs="?", help="song name, used for the folder and project")
     ap.add_argument("--template", default=cfg.get("default_template", "Demo"))
     ap.add_argument("--tempo", type=float, help="BPM (default: the template's)")
     ap.add_argument("--timesig", help="e.g. 4/4 or 6/8 (default: the template's)")
     ap.add_argument("--no-open", action="store_true", help="don't open Reaper")
+    ap.add_argument("--check", action="store_true",
+                    help="only check config.json and its paths; creates nothing")
     a = ap.parse_args()
 
     # Validate everything before touching any files
-    check_song_name(a.song)
+    if not a.check:
+        if a.song is None:
+            ap.error("give one song name (in quotes if it has spaces)")
+        check_song_name(a.song)
     if a.tempo is not None and not 20 <= a.tempo <= 900:  # also rejects nan
         sys.exit("--tempo must be between 20 and 900.")
     num, den = parse_timesig(a.timesig) if a.timesig else (None, None)
@@ -261,13 +272,19 @@ def main():
             sys.exit(f"Reaper not found: {reaper_exe}. "
                      f'Fix "reaper_exe" in {CONFIG}, or use --no-open')
 
+    exclude = template_names(cfg.get("exclude_templates"))
+    if a.check:
+        template = find_template(templates_dir, a.template, exclude)
+        print(f"Ready: config.json is fine, and new songs will start from {template.name}.")
+        return
+
     folder = Path(projects_root) / a.song
     rpp = folder / f"{a.song}.RPP"
     check_path_length(folder / "Render" / f"{a.song}.wav")  # the longest path the song gets
     if rpp.exists():
         sys.exit(f"Already exists: {rpp}")
 
-    template = find_template(templates_dir, a.template, template_names(cfg.get("exclude_templates")))
+    template = find_template(templates_dir, a.template, exclude)
     with open(template, encoding="utf-8", errors="surrogateescape", newline="") as f:
         text = f.read()
     text = set_render(set_tempo(text, a.tempo, num, den))
