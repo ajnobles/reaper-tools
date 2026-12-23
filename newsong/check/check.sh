@@ -1,7 +1,7 @@
 #!/bin/sh
 # check.sh - is this macOS or Linux computer ready to run newsong? Reports only; installs nothing.
 #
-#     sh newsong/check.sh
+#     sh newsong/check/check.sh
 #
 # newsong comes in two versions that do the same job; either one is enough:
 #   Python (newsong/python/newsong.py) needs Python 3.7 or newer.
@@ -9,7 +9,7 @@
 # Then each version found runs "--check" to check config.json and its paths.
 # check.ps1 does the same on Windows; keep the two in step.
 
-here=$(cd "$(dirname "$0")" && pwd)
+newsong=$(cd "$(dirname "$0")/.." && pwd)   # the newsong folder, one up
 failed=0
 
 # version_of PROGRAM ARGS... -> prints "3.13.1", or nothing if missing or broken
@@ -61,12 +61,12 @@ fi
 if [ -n "$python" ]; then
     echo
     echo "Python version (python3 newsong/python/newsong.py)"
-    "$python" -B "$here/python/newsong.py" --check || failed=1
+    "$python" -B "$newsong/python/newsong.py" --check || failed=1
 fi
 if [ -n "$node" ]; then
     echo
     echo "TypeScript version (node newsong/ts/cli.ts)"
-    "$node" "$here/ts/cli.ts" --check || failed=1
+    "$node" "$newsong/ts/cli.ts" --check || failed=1
 fi
 
 echo

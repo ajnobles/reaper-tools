@@ -1,7 +1,7 @@
 # check.ps1 - is this Windows computer ready to run newsong? Reports only; installs nothing.
 #
-#     newsong\check      (check.cmd: runs this, asking first if Windows blocks PowerShell scripts)
-#     powershell -File newsong\check.ps1   (works only if your script policy allows it)
+#     newsong\check\check   (check.cmd: runs this, asking first if Windows blocks PowerShell scripts)
+#     powershell -File newsong\check\check.ps1   (works only if your script policy allows it)
 #
 # newsong comes in two versions that do the same job; either one is enough:
 #   Python (newsong\python\newsong.py) needs Python 3.7 or newer.
@@ -9,7 +9,7 @@
 # Then each version found runs "--check" to check config.json and its paths.
 # check.sh does the same on macOS and Linux; keep the two in step.
 
-$here = $PSScriptRoot
+$newsong = Split-Path $PSScriptRoot -Parent   # the newsong folder, one up
 $failed = $false
 
 function Get-Version($exe, [string[]]$arguments) {
@@ -68,13 +68,13 @@ if ($python) {
     Write-Output ""
     Write-Output "Python version (py newsong\python\newsong.py)"
     $rest = @($python | Select-Object -Skip 1)
-    & $python[0] @rest '-B' (Join-Path $here 'python\newsong.py') '--check'
+    & $python[0] @rest '-B' (Join-Path $newsong 'python\newsong.py') '--check'
     if ($LASTEXITCODE -ne 0) { $failed = $true }
 }
 if ($node) {
     Write-Output ""
     Write-Output "TypeScript version (node newsong\ts\cli.ts)"
-    & node (Join-Path $here 'ts\cli.ts') '--check'
+    & node (Join-Path $newsong 'ts\cli.ts') '--check'
     if ($LASTEXITCODE -ne 0) { $failed = $true }
 }
 

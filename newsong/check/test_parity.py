@@ -1,8 +1,8 @@
 """
 test_parity.py - check that newsong.py and cli.ts still do the same thing.
 
-    py newsong\\test_parity.py           made-up templates
-    py newsong\\test_parity.py --real    also your own templates (from config.json; read only)
+    py newsong\\check\\test_parity.py           made-up templates
+    py newsong\\check\\test_parity.py --real    also your own templates (from config.json; read only)
 
 Runs both commands on the same input in a temporary folder, then compares the projects byte
 for byte, the notes they print, and which inputs they refuse. Reaper is never opened.
@@ -14,7 +14,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-HERE = Path(__file__).resolve().parent
+HERE = Path(__file__).resolve().parent.parent  # the newsong folder, one up
 
 # Includes a path with regex-special text, a byte that isn't valid UTF-8, a Unicode line
 # separator and blank lines, which are easy to get wrong in one language but not the other.
