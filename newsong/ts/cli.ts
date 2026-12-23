@@ -14,6 +14,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSy
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import {
+  checkPathLength,
   checkSongName,
   checkTempo,
   findTemplate,
@@ -104,6 +105,7 @@ function main(): void {
 
   const folder = join(projectsRoot, song);
   const rpp = join(folder, `${song}.RPP`);
+  checkPathLength(join(folder, "Render", `${song}.wav`)); // the longest path the song gets
   if (existsSync(rpp)) throw new NewSongError(`Already exists: ${rpp}`);
 
   const template = findTemplate(
