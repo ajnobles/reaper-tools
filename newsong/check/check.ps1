@@ -5,7 +5,7 @@
 #
 # newsong comes in two versions that do the same job; either one is enough:
 #   Python (newsong\python\newsong.py) needs Python 3.7 or newer.
-#   TypeScript (newsong\ts\cli.ts) needs Node.js 22.18 or newer (or 23.6+).
+#   TypeScript (newsong\ts\cli.ts) needs Node.js 22.18+ on Node 22, 23.6+ on Node 23, or 24+.
 # Then each version found runs "--check" to check config.json and its paths.
 # check.sh does the same on macOS and Linux; keep the two in step.
 
@@ -52,7 +52,7 @@ if (-not $nodeVersion) {
         Write-Output "  ok       Node.js $nodeVersion"
         $node = 'node'
     } else {
-        Write-Output "  too old  Node.js $nodeVersion (the TypeScript version needs 22.18 or newer)"
+        Write-Output "  too old  Node.js $nodeVersion (the TypeScript version needs 22.18+ on Node 22, 23.6+ on Node 23, or 24+)"
     }
 }
 
@@ -60,7 +60,7 @@ if (-not $python -and -not $node) {
     Write-Output ""
     Write-Output "Neither version of newsong can run. Install either one:"
     Write-Output "  Python 3.7 or newer   https://www.python.org/downloads/"
-    Write-Output "  Node.js 22.18 or newer (the LTS is fine)   https://nodejs.org/"
+    Write-Output "  Node.js 22.18+ on Node 22, 23.6+ on Node 23, or 24+ (the LTS is fine)   https://nodejs.org/"
     exit 1
 }
 
