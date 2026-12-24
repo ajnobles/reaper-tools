@@ -10,7 +10,8 @@
 #   packages listed at https://tauri.app/start/prerequisites/)
 #   Node.js, with npm
 # The minimum versions are in shared/versions.json.
-# Then it runs newsong's own check (newsong/check/check.sh), since the app makes songs with it.
+# Then it runs the TypeScript newsong's --check (config.json, its paths, the template), since the
+# app makes songs with it. Not newsong's own check script, which would also check Python.
 # check.ps1 does the same on Windows; keep the two in step.
 
 app=$(cd "$(dirname "$0")/.." && pwd)   # the app folder, one up
@@ -79,7 +80,8 @@ case "$(uname -s)" in
         ;;
 esac
 
-# Node.js and npm, to build the app (newsong's own Node minimum is checked by its script)
+# Node.js and npm, to build the app and run newsong
+node_ok=0
 node_version=$(version_of node --version)
 if [ -z "$node_version" ]; then
     problem "  missing  Node.js (the LTS is fine)   https://nodejs.org/"
@@ -87,6 +89,7 @@ else
     if allowed node "$node_version"; then
         if command -v npm >/dev/null 2>&1; then
             echo "  ok       Node.js $node_version"
+            node_ok=1
         else
             problem "  missing  npm (comes with Node.js; on Linux it may be a separate package)"
         fi
@@ -102,9 +105,12 @@ fi
 
 # newsong: the app uses its config.json and templates
 echo
-echo "newsong (newsong/check/check.sh)"
-echo
-sh "$repo/newsong/check/check.sh" || failed=1
+echo "newsong (node newsong/ts/cli.ts --check)"
+if [ "$node_ok" -eq 1 ]; then
+    node "$repo/newsong/ts/cli.ts" --check || failed=1
+else
+    echo "  skipped  needs Node.js, above"
+fi
 
 echo
 if [ "$failed" -ne 0 ]; then

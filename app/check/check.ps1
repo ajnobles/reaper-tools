@@ -9,7 +9,8 @@
 #   WebView2 Runtime (built into Windows 11)
 #   Node.js, with npm
 # The minimum versions are in shared\versions.json.
-# Then it runs newsong's own check (newsong\check\check.ps1), since the app makes songs with it.
+# Then it runs the TypeScript newsong's --check (config.json, its paths, the template), since the
+# app makes songs with it. Not newsong's own check script, which would also check Python.
 # check.sh does the same on macOS and Linux; keep the two in step.
 
 $app = Split-Path $PSScriptRoot -Parent   # the app folder, one up
@@ -94,7 +95,8 @@ if ($webview) {
     Write-Problem "  missing  WebView2 Runtime   https://developer.microsoft.com/microsoft-edge/webview2/"
 }
 
-# Node.js and npm, to build the app (newsong's own Node minimum is checked by its script)
+# Node.js and npm, to build the app and run newsong
+$nodeOk = $false
 $nodeVersion = ""
 if (Get-Command node -ErrorAction SilentlyContinue) { $nodeVersion = Get-Version 'node' @('--version') }
 if (-not $nodeVersion) {
@@ -103,6 +105,7 @@ if (-not $nodeVersion) {
     if (Test-MinimumVersion app node $nodeVersion) {
         if (Get-Command npm -ErrorAction SilentlyContinue) {
             Write-Output "  ok       Node.js $nodeVersion"
+            $nodeOk = $true
         } else {
             Write-Problem "  missing  npm (comes with Node.js; reinstall Node.js)"
         }
@@ -118,10 +121,13 @@ if (-not (Test-Path (Join-Path $app 'node_modules'))) {
 
 # newsong: the app uses its config.json and templates
 Write-Output ""
-Write-Output "newsong (newsong\check\check.ps1)"
-Write-Output ""
-& (Join-Path $repo 'newsong\check\check.ps1')
-if ($LASTEXITCODE -ne 0) { $failed = $true }
+Write-Output "newsong (node newsong\ts\cli.ts --check)"
+if ($nodeOk) {
+    & node (Join-Path $repo 'newsong\ts\cli.ts') '--check'
+    if ($LASTEXITCODE -ne 0) { $failed = $true }
+} else {
+    Write-Output "  skipped  needs Node.js, above"
+}
 
 Write-Output ""
 if ($failed) {
