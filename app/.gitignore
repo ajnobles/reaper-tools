@@ -1,0 +1,10 @@
+node_modules
+dist
+*.local
+*.log
+
+# Editor folders, except the shared extension suggestions
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
