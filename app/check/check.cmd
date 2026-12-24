@@ -28,7 +28,13 @@ exit /b %errorlevel%
 :skip
 echo.
 echo Not run. Without PowerShell, you can still check by hand:
-echo   rustc --version    (needs 1.92 or newer)
-echo   node --version     (needs 22.18+ on Node 22, 23.6+ on Node 23, or 24+)
+echo   rustc --version
+echo   node --version
 echo   py newsong\python\newsong.py --check
+echo.
+echo The app needs (from shared\versions.json):
+rem A one-line PowerShell command, not a script, so the script block doesn't cover it.
+rem It only reads versions.json, and words it the same way as shared\versions.ps1.
+for %%r in ("%~dp0..\..") do set "VERSIONS_JSON=%%~fr\shared\versions.json"
+powershell -NoProfile -Command "$j = Get-Content -Raw $env:VERSIONS_JSON | ConvertFrom-Json; foreach ($p in @(@('Rust', 'rust'), @('Node.js', 'node'))) { $m = @($j.app.($p[1])); if ($m.Count -eq 1) { $t = $m[0] + ' or newer' } else { $t = (($m | Select-Object -SkipLast 1 | ForEach-Object { $_ + '+ on ' + $_.Split('.')[0] + '.x' }) -join ', ') + ', or ' + $m[-1] + '+' }; '  ' + $p[0].PadRight(9) + $t }"
 exit /b 1

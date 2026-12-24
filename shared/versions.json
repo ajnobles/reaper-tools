@@ -1,0 +1,32 @@
+{
+  "//": [
+    "Minimum versions, for each tool. This is the only place to change them: the check scripts",
+    "(newsong/check, app/check) read this file through versions.ps1 and versions.sh, which also",
+    "write the 'needs ...' part of their messages from it. Say why below when you change one.",
+    "",
+    "Each list holds the lowest version allowed in each major version, oldest first (major.minor);",
+    "the last one also allows every later major. So [\"22.18\", \"23.6\", \"24\"] allows 22.18 or later",
+    "on 22.x, 23.6 or later on 23.x, and anything from 24 on, but not 23.0 to 23.5 or anything",
+    "before 22. It's written as '22.18+ on 22.x, 23.6+ on 23.x, or 24+'. A list of one, like",
+    "[\"3.7\"], is written as '3.7 or newer'.",
+    "Keep each list on one line: versions.sh reads this file without a JSON parser.",
+    "",
+    "Why each one is what it is:",
+    "  newsong python  str.isascii() in newsong.py arrived in 3.7. Standard library only.",
+    "  node            One Node minimum for both tools (the user's choice, 2026-12-24): the LTS",
+    "                  line 24, so the rule is simply '24 or newer'. Each tool alone needs less:",
+    "                  newsong's cli.ts runs as a .ts file directly (type stripping, no flag),",
+    "                  which arrived in 22.18 on 22.x and 23.6 on 23.x (22.17 fails with",
+    "                  ERR_UNKNOWN_FILE_EXTENSION); the app's Vite 8 needs 22.12. Node 22 reaches",
+    "                  end of life on 2027-04-30. Keep both node lists the same.",
+    "  app rust        tauri 2.13.1's rust-version. (The crate uses edition 2024: 1.85.)"
+  ],
+  "newsong": {
+    "python": ["3.7"],
+    "node": ["24"]
+  },
+  "app": {
+    "node": ["24"],
+    "rust": ["1.92"]
+  }
+}

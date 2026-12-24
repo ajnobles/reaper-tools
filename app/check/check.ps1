@@ -4,17 +4,17 @@
 #     app\check\check   (check.cmd: runs this, asking first if Windows blocks PowerShell scripts)
 #
 # The app (Tauri) needs, on top of what newsong needs:
-#   Rust 1.92 or newer, with the MSVC toolchain (tauri 2.13's minimum)
+#   Rust, with the MSVC toolchain
 #   Microsoft C++ Build Tools and a Windows SDK
 #   WebView2 Runtime (built into Windows 11)
-#   Node.js 22.18+ on Node 22, 23.6+ on Node 23, or 24+, with npm (the project's one Node
-#   minimum, set by newsong's CLI)
+#   Node.js, with npm
+# The minimum versions are in shared\versions.json.
 # Then it runs newsong's own check (newsong\check\check.ps1), since the app makes songs with it.
-# check.sh does the same on macOS and Linux; keep the two in step, and the versions in step
-# with "Minimum versions" in CLAUDE.md.
+# check.sh does the same on macOS and Linux; keep the two in step.
 
 $app = Split-Path $PSScriptRoot -Parent   # the app folder, one up
 $repo = Split-Path $app -Parent
+. (Join-Path $repo 'shared\versions.ps1')
 $failed = $false
 
 function Get-Version($exe, [string[]]$arguments) {
@@ -40,10 +40,10 @@ if (-not $rustVersion) {
     if (Test-Path (Join-Path $env:USERPROFILE '.cargo\bin\rustc.exe')) {
         Write-Problem "  missing  Rust is installed but not on PATH yet; open a new terminal and run this again"
     } else {
-        Write-Problem "  missing  Rust 1.92 or newer   https://rustup.rs/"
+        Write-Problem "  missing  Rust $(Get-MinimumText app rust)   https://rustup.rs/"
     }
-} elseif ([version]$rustVersion -lt [version]'1.92') {
-    Write-Problem "  too old  Rust $rustVersion (needs 1.92 or newer; run: rustup update)"
+} elseif (-not (Test-MinimumVersion app rust $rustVersion)) {
+    Write-Problem "  too old  Rust $rustVersion (needs $(Get-MinimumText app rust); run: rustup update)"
 } else {
     $hostLine = (& rustc -vV 2>$null | Where-Object { $_ -like 'host:*' })
     if ("$hostLine" -notlike '*-msvc') {
@@ -94,22 +94,20 @@ if ($webview) {
     Write-Problem "  missing  WebView2 Runtime   https://developer.microsoft.com/microsoft-edge/webview2/"
 }
 
-# Node.js and npm. One minimum for the whole project: 22.18+ on Node 22, 23.6+ on Node 23,
-# or 24+, which newsong's CLI needs to run .ts files; the app's Vite alone would run on 22.12.
+# Node.js and npm, to build the app (newsong's own Node minimum is checked by its script)
 $nodeVersion = ""
 if (Get-Command node -ErrorAction SilentlyContinue) { $nodeVersion = Get-Version 'node' @('--version') }
 if (-not $nodeVersion) {
     Write-Problem "  missing  Node.js (the LTS is fine)   https://nodejs.org/"
 } else {
-    $v = [version]$nodeVersion
-    if (($v.Major -eq 22 -and $v.Minor -ge 18) -or ($v.Major -eq 23 -and $v.Minor -ge 6) -or $v.Major -ge 24) {
+    if (Test-MinimumVersion app node $nodeVersion) {
         if (Get-Command npm -ErrorAction SilentlyContinue) {
             Write-Output "  ok       Node.js $nodeVersion"
         } else {
             Write-Problem "  missing  npm (comes with Node.js; reinstall Node.js)"
         }
     } else {
-        Write-Problem "  too old  Node.js $nodeVersion (needs 22.18+ on Node 22, 23.6+ on Node 23, or 24+)"
+        Write-Problem "  too old  Node.js $nodeVersion (needs $(Get-MinimumText app node))"
     }
 }
 
